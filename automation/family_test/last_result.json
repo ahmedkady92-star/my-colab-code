@@ -9,7 +9,12 @@
     "candidate_fitments": 0,
     "alternatives": 0,
     "ai_eligible": false,
-    "reason": "Exact searched OEM or explicit supersession not evidenced on a Cars245 product page"
+    "reason": "Exact searched OEM or explicit supersession not evidenced on a Cars245 product page",
+    "exact_pages": [],
+    "page_types": [
+      "Shock Absorber",
+      "Suspension Strut"
+    ]
   },
   {
     "oem": "06A121114",
@@ -21,7 +26,18 @@
     "candidate_fitments": 0,
     "alternatives": 1,
     "ai_eligible": false,
-    "reason": "Cars245 family mismatch: expected coolant-flange, got "
+    "reason": "Cars245 family mismatch: expected coolant-flange, got ",
+    "exact_pages": [
+      {
+        "url": "https://cars245.com/en/item/audi-volkswagen-06A121114-adapter/",
+        "family": "",
+        "evidence": "direct_url"
+      }
+    ],
+    "page_types": [
+      "",
+      "Shock Absorber"
+    ]
   },
   {
     "oem": "1K0721388S",
@@ -33,7 +49,20 @@
     "candidate_fitments": 168,
     "alternatives": 1,
     "ai_eligible": false,
-    "reason": "Cars245 same-family catalog mapping found; exact OEM/supersession not proven; candidate fitments stored for review"
+    "reason": "Cars245 same-family catalog mapping found; exact OEM/supersession not proven; candidate fitments stored for review",
+    "exact_pages": [
+      {
+        "url": "https://cars245.com/en/item/audi-volkswagen-1K0721388S-master-cylinder/",
+        "family": "",
+        "evidence": "direct_url"
+      }
+    ],
+    "page_types": [
+      "",
+      "Control Arm",
+      "Sensor",
+      "Spark Plug"
+    ]
   },
   {
     "oem": "5Q0407365",
@@ -45,7 +74,9 @@
     "candidate_fitments": 0,
     "alternatives": 0,
     "ai_eligible": false,
-    "reason": "Exact searched OEM or explicit supersession not evidenced on a Cars245 product page"
+    "reason": "Exact searched OEM or explicit supersession not evidenced on a Cars245 product page",
+    "exact_pages": [],
+    "page_types": []
   },
   {
     "oem": "6Q0959455AD",
@@ -57,7 +88,14 @@
     "candidate_fitments": 766,
     "alternatives": 0,
     "ai_eligible": false,
-    "reason": "Cars245 same-family catalog mapping found; exact OEM/supersession not proven; candidate fitments stored for review"
+    "reason": "Cars245 same-family catalog mapping found; exact OEM/supersession not proven; candidate fitments stored for review",
+    "exact_pages": [],
+    "page_types": [
+      "",
+      "Brake Disc",
+      "Control Arm",
+      "V-Ribbed Belt"
+    ]
   },
   {
     "oem": "03C121005D",
@@ -69,7 +107,11 @@
     "candidate_fitments": 103,
     "alternatives": 0,
     "ai_eligible": false,
-    "reason": "Cars245 same-family catalog mapping found; exact OEM/supersession not proven; candidate fitments stored for review"
+    "reason": "Cars245 same-family catalog mapping found; exact OEM/supersession not proven; candidate fitments stored for review",
+    "exact_pages": [],
+    "page_types": [
+      "Water Pump"
+    ]
   },
   {
     "oem": "06A906262E",
@@ -81,7 +123,11 @@
     "candidate_fitments": 0,
     "alternatives": 0,
     "ai_eligible": false,
-    "reason": "Exact searched OEM or explicit supersession not evidenced on a Cars245 product page"
+    "reason": "Exact searched OEM or explicit supersession not evidenced on a Cars245 product page",
+    "exact_pages": [],
+    "page_types": [
+      "Sensor"
+    ]
   },
   {
     "oem": "1K0199867",
@@ -93,7 +139,12 @@
     "candidate_fitments": 0,
     "alternatives": 0,
     "ai_eligible": false,
-    "reason": "Exact searched OEM or explicit supersession not evidenced on a Cars245 product page"
+    "reason": "Exact searched OEM or explicit supersession not evidenced on a Cars245 product page",
+    "exact_pages": [],
+    "page_types": [
+      "",
+      "Engine Mounting"
+    ]
   },
   {
     "oem": "8K0513035AK",
@@ -105,6 +156,17 @@
     "candidate_fitments": 2121,
     "alternatives": 2,
     "ai_eligible": true,
-    "reason": ""
+    "reason": "",
+    "exact_pages": [
+      {
+        "url": "https://cars245.com/en/item/ashika-MA00854-shock-absorber/",
+        "family": "shock-absorber",
+        "evidence": "oem_cross_reference"
+      }
+    ],
+    "page_types": [
+      "Shock Absorber",
+      "Suspension Strut"
+    ]
   }
 ]
