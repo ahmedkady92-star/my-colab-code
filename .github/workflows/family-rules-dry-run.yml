@@ -53,7 +53,11 @@ jobs:
                                "exact_oem_pages": g["exact_oem_pages"], "fitments": c["fitment_rows_found"],
                                "candidate_fitments": c["candidate_fitment_rows_found"],
                                "alternatives": c["alternatives_found"], "ai_eligible": g["ai_eligible"],
-                               "reason": g["review_reason"]})
+                               "reason": g["review_reason"],
+                               "exact_pages": [{"url": x.get("url"), "family": x.get("family"), "evidence": x.get("evidence")}
+                                               for x in c.get("strict_validation", {}).get("exact_page_evidence", [])][:3],
+                               "page_types": sorted({(a.get("product_type") or "")[:60] for r in (d / "cars245").glob("*_strict.json")
+                                                     for a in json.loads(r.read_text(encoding="utf-8")).get("alternatives", [])})[:15]})
               except Exception as exc:
                   rows.append({"oem": s["oem"], "desc": s["desc"], "error": str(exc)[:200]})
           Path("automation_output/family_test_summary.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
