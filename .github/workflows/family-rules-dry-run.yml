@@ -1,0 +1,87 @@
+name: Family Rules Dry Run (no CRM writes)
+
+# Research only: runs the Cars245 research + safety gate on sample CRM parts and
+# prints what the gate decides. No Google credentials, nothing is written to Sheets.
+on:
+  workflow_dispatch:
+  push:
+    branches: [fitment-families-expansion]
+    paths:
+      - ".github/workflows/family-rules-dry-run.yml"
+      - "automation/family_test/samples.json"
+      - "tools/cars245_result_gate.py"
+      - "supplier_automation.py"
+      - "automation/source_probe/probe.py"
+
+permissions:
+  contents: write
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt pytest
+      - name: Unit tests for family rules
+        run: python -m pytest -q tests/test_family_rules.py
+      - name: Research sample parts (no Sheets)
+        run: |
+          python - <<'PY'
+          import json, subprocess, sys
+          from pathlib import Path
+          samples = json.loads(Path("automation/family_test/samples.json").read_text(encoding="utf-8"))
+          out_root = Path("automation_output/family_test"); out_root.mkdir(parents=True, exist_ok=True)
+          rows = []
+          for i, s in enumerate(samples):
+              d = out_root / f"{i}_{s['oem']}"
+              d.mkdir(parents=True, exist_ok=True)
+              offer = {"supplier": "DRY-RUN", "supplier_id": "DRY-RUN", "manufacturer_brand": "JP GROUP",
+                       "supplier_part_number": s["oem"], "oem_number": s["oem"], "part_description": s["desc"],
+                       "supplier_cost": 1, "currency": "EGP", "catalog_brand": s["catalog"]}
+              inp = out_root / f"{i}_input.json"
+              inp.write_text(json.dumps(offer, ensure_ascii=False), encoding="utf-8")
+              try:
+                  subprocess.run([sys.executable, "supplier_automation.py", "--input", str(inp), "--output-dir", str(d)],
+                                 check=True, stdout=subprocess.DEVNULL, timeout=240)
+                  p = json.loads((d / "import_payload.json").read_text(encoding="utf-8"))
+                  g = p["automation_gate"]; c = p["cars245"]
+                  rows.append({"oem": s["oem"], "desc": s["desc"], "expected": g["expected_family"],
+                               "page_family": g["validated_family"] or g["candidate_family"],
+                               "exact_oem_pages": g["exact_oem_pages"], "fitments": c["fitment_rows_found"],
+                               "candidate_fitments": c["candidate_fitment_rows_found"],
+                               "alternatives": c["alternatives_found"], "ai_eligible": g["ai_eligible"],
+                               "reason": g["review_reason"],
+                               "exact_pages": [{"url": x.get("url"), "family": x.get("family"), "evidence": x.get("evidence")}
+                                               for x in c.get("strict_validation", {}).get("exact_page_evidence", [])][:3],
+                               "page_types": sorted({(a.get("product_type") or "")[:60] for r in (d / "cars245").glob("*_strict.json")
+                                                     for a in json.loads(r.read_text(encoding="utf-8")).get("alternatives", [])})[:15]})
+              except Exception as exc:
+                  rows.append({"oem": s["oem"], "desc": s["desc"], "error": str(exc)[:200]})
+          Path("automation_output/family_test_summary.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+          for r in rows:
+              print(json.dumps(r, ensure_ascii=False))
+          PY
+      - name: Probe alternative catalogue sources (read-only)
+        continue-on-error: true
+        run: python automation/source_probe/probe.py automation_output/source_probe.json
+      - name: Save the summary on this test branch (results only, no CRM writes)
+        if: always()
+        run: |
+          mkdir -p automation/family_test
+          cp automation_output/family_test_summary.json automation/family_test/last_result.json || echo '[]' > automation/family_test/last_result.json
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp automation_output/source_probe.json automation/source_probe/last_probe.json || true
+          git add automation/family_test/last_result.json automation/source_probe/last_probe.json || git add automation/family_test/last_result.json
+          git commit -m "Dry-run result [skip ci]" || exit 0
+          git push
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: family-rules-dry-run
+          path: automation_output/
+          retention-days: 7
