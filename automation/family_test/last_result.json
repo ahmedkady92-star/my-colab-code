@@ -1,0 +1,110 @@
+[
+  {
+    "oem": "1J0412331B",
+    "desc": "A4 بطاحة",
+    "expected": "clutch-pressure-plate",
+    "page_family": "",
+    "exact_oem_pages": 0,
+    "fitments": 0,
+    "candidate_fitments": 0,
+    "alternatives": 0,
+    "ai_eligible": false,
+    "reason": "Exact searched OEM or explicit supersession not evidenced on a Cars245 product page"
+  },
+  {
+    "oem": "06A121114",
+    "desc": "كوعة ترموستات A4 JP",
+    "expected": "coolant-flange",
+    "page_family": "",
+    "exact_oem_pages": 1,
+    "fitments": 0,
+    "candidate_fitments": 0,
+    "alternatives": 1,
+    "ai_eligible": false,
+    "reason": "Cars245 family mismatch: expected coolant-flange, got "
+  },
+  {
+    "oem": "1K0721388S",
+    "desc": "ماستر دبرياج كهرباء A5",
+    "expected": "clutch-master-cylinder",
+    "page_family": "clutch-master-cylinder",
+    "exact_oem_pages": 1,
+    "fitments": 305,
+    "candidate_fitments": 168,
+    "alternatives": 1,
+    "ai_eligible": false,
+    "reason": "Cars245 same-family catalog mapping found; exact OEM/supersession not proven; candidate fitments stored for review"
+  },
+  {
+    "oem": "5Q0407365",
+    "desc": "بيض مقص A7 شمال",
+    "expected": "ball-joint",
+    "page_family": "",
+    "exact_oem_pages": 0,
+    "fitments": 0,
+    "candidate_fitments": 0,
+    "alternatives": 0,
+    "ai_eligible": false,
+    "reason": "Exact searched OEM or explicit supersession not evidenced on a Cars245 product page"
+  },
+  {
+    "oem": "6Q0959455AD",
+    "desc": "مروحة فابيا JP",
+    "expected": "radiator-fan",
+    "page_family": "radiator-fan",
+    "exact_oem_pages": 0,
+    "fitments": 0,
+    "candidate_fitments": 766,
+    "alternatives": 0,
+    "ai_eligible": false,
+    "reason": "Cars245 same-family catalog mapping found; exact OEM/supersession not proven; candidate fitments stored for review"
+  },
+  {
+    "oem": "03C121005D",
+    "desc": "طلمبة مياة 4 مسمار JP",
+    "expected": "water-pump",
+    "page_family": "water-pump",
+    "exact_oem_pages": 0,
+    "fitments": 0,
+    "candidate_fitments": 103,
+    "alternatives": 0,
+    "ai_eligible": false,
+    "reason": "Cars245 same-family catalog mapping found; exact OEM/supersession not proven; candidate fitments stored for review"
+  },
+  {
+    "oem": "06A906262E",
+    "desc": "حساس شكمان قصير A4 JP",
+    "expected": "lambda-sensor",
+    "page_family": "",
+    "exact_oem_pages": 0,
+    "fitments": 0,
+    "candidate_fitments": 0,
+    "alternatives": 0,
+    "ai_eligible": false,
+    "reason": "Exact searched OEM or explicit supersession not evidenced on a Cars245 product page"
+  },
+  {
+    "oem": "1K0199867",
+    "desc": "جلبة قنطرة سفلية A5",
+    "expected": "bushing",
+    "page_family": "",
+    "exact_oem_pages": 0,
+    "fitments": 0,
+    "candidate_fitments": 0,
+    "alternatives": 0,
+    "ai_eligible": false,
+    "reason": "Exact searched OEM or explicit supersession not evidenced on a Cars245 product page"
+  },
+  {
+    "oem": "8K0513035AK",
+    "desc": "مساعد خلفي A4 , A5",
+    "expected": "shock-absorber",
+    "page_family": "shock-absorber",
+    "exact_oem_pages": 1,
+    "fitments": 143,
+    "candidate_fitments": 2121,
+    "alternatives": 2,
+    "ai_eligible": true,
+    "reason": ""
+  }
+]
