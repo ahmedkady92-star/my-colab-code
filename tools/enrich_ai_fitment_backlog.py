@@ -116,6 +116,11 @@ def classify_payload(payload):
     return "NO_FITMENT_EVIDENCE", []
 
 
+def is_customer_feed_row(row):
+    """Rows marked AI-eligible are the ones exported to the website/WhatsApp feeds."""
+    return str(row.get("AI_Eligible", "")).strip().upper() in {"TRUE", "YES", "Y", "1"}
+
+
 def existing_fitment_keys(rows):
     keys = set()
     for _, r in rows:
@@ -332,11 +337,18 @@ def main():
             queued_targets.add(target_key)
             backlog.append((rn, row, ai_id, target))
 
+    # Research the parts the website bot can show first: rows already marked
+    # AI-eligible (price approved, exported to the customer feeds) come before the
+    # rest of the CRM, so customer-facing parts get fitment soonest. Stable sort:
+    # the original sheet order is kept inside each group.
+    backlog.sort(key=lambda item: 0 if is_customer_feed_row(item[1]) else 1)
+
     summary = {
         "mode": "SCAN_ONLY" if args.scan_only else "APPLY",
         "ai_rows": len(r41), "fitment_rows": len(r39), "backlog_remaining": len(backlog),
         "already_has_fitment": already_fit, "already_attempted": already_attempted,
         "duplicate_target_rows": duplicate_target_rows, "invalid_or_no_key": invalid,
+        "customer_feed_rows_in_backlog": sum(1 for item in backlog if is_customer_feed_row(item[1])),
         "processed": []
     }
     if args.scan_only:
