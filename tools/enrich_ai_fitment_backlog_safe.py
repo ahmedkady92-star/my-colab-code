@@ -57,7 +57,9 @@ def audit_done(rows):
         if rid:
             counts[rid] = counts.get(rid, 0) + 1
 
-    return {rid for rid, count in counts.items() if count >= MAX_AUTO_ATTEMPTS}
+    priority = base.load_priority_ids()
+    return {rid for rid, count in counts.items()
+            if count >= (base.PRIORITY_MAX_ATTEMPTS if rid in priority else MAX_AUTO_ATTEMPTS)}
 
 
 # Patch only candidate parsing/retry policy. All Cars245 research, scoring,

@@ -116,6 +116,19 @@ def classify_payload(payload):
     return "NO_FITMENT_EVIDENCE", []
 
 
+PRIORITY_FILE = Path(__file__).resolve().parents[1] / "automation" / "priority_ai_ids.txt"
+PRIORITY_MAX_ATTEMPTS = 4
+
+
+def load_priority_ids():
+    """AI_Feed_IDs the website bot shows without fitment (one per line, # comments)."""
+    try:
+        lines = PRIORITY_FILE.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return set()
+    return {ln.strip() for ln in lines if ln.strip() and not ln.strip().startswith("#")}
+
+
 def is_customer_feed_row(row):
     """Rows marked AI-eligible are the ones exported to the website/WhatsApp feeds."""
     return str(row.get("AI_Eligible", "")).strip().upper() in {"TRUE", "YES", "Y", "1"}
@@ -279,6 +292,17 @@ def main():
     fit_keys = existing_fitment_keys(r39)
     done = set() if args.retry_audited else audit_done(r43)
     done_targets = set() if args.retry_audited else audit_done_targets(r43)
+    priority_ids = load_priority_ids()
+    if priority_ids and not args.retry_audited:
+        # Website-bot parts get two extra attempts (4 instead of 2), so they are
+        # retried with the newer family rules without retrying the whole CRM.
+        lenient_targets = audit_done_targets(r43, max_attempts=PRIORITY_MAX_ATTEMPTS)
+        priority_keys = set()
+        for _, row in r41:
+            if str(row.get("AI_Feed_ID", "")).strip() in priority_ids:
+                for value in all_parts(row.get("OEM_Number")) + all_parts(row.get("Part_Number")):
+                    priority_keys.add(norm(value))
+        done_targets = {k for k in done_targets if k not in priority_keys or k in lenient_targets}
 
     backlog = []
     queued_targets = set()
@@ -341,7 +365,7 @@ def main():
     # AI-eligible (price approved, exported to the customer feeds) come before the
     # rest of the CRM, so customer-facing parts get fitment soonest. Stable sort:
     # the original sheet order is kept inside each group.
-    backlog.sort(key=lambda item: 0 if is_customer_feed_row(item[1]) else 1)
+    backlog.sort(key=lambda item: 0 if item[2] in priority_ids else (1 if is_customer_feed_row(item[1]) else 2))
 
     summary = {
         "mode": "SCAN_ONLY" if args.scan_only else "APPLY",
@@ -349,6 +373,8 @@ def main():
         "already_has_fitment": already_fit, "already_attempted": already_attempted,
         "duplicate_target_rows": duplicate_target_rows, "invalid_or_no_key": invalid,
         "customer_feed_rows_in_backlog": sum(1 for item in backlog if is_customer_feed_row(item[1])),
+        "priority_rows_in_backlog": sum(1 for item in backlog if item[2] in priority_ids),
+        "priority_ids_listed": len(priority_ids),
         "processed": []
     }
     if args.scan_only:
