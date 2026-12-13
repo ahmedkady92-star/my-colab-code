@@ -2,7 +2,7 @@
 import argparse, json, math, subprocess, sys
 from pathlib import Path
 
-from tools.cars245_result_gate import validate_report
+from tools.cars245_result_gate import EXPECTED_FAMILY_RULES, validate_report
 
 TIERS = [
     (0, 500, .85), (500, 1000, .65), (1000, 2000, .50), (2000, 5000, .40),
@@ -11,7 +11,14 @@ TIERS = [
 DISCOUNT_RATE = .05
 ROUNDING_STEP = 50
 SUPPORTED_SUPPLIERS = set()
-AUTO_VERIFIED_FAMILIES = {"brake-pad", "shock-absorber"}
+# Every family the gate can recognise may be auto-verified, but only when ALL
+# safety conditions in build_payload still hold: the part family was resolved
+# from the CRM description, a Cars245 product page shows the exact searched OEM
+# (or an explicit supersession/cross-reference), that page's family matches, and
+# fitment rows come from that same page. Previously only brake pads and shock
+# absorbers could pass, so fans, pumps, sensors, joints etc. never reached the
+# customer-facing feed even with exact OEM evidence.
+AUTO_VERIFIED_FAMILIES = {family for _, family in EXPECTED_FAMILY_RULES}
 
 
 def progressive_profit(cost):

@@ -13,55 +13,184 @@ HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
 }
 
-TYPE_FAMILY = {
-    "shock absorber": "shock-absorber",
-    "suspension strut": "shock-absorber",
-    "air suspension strut": "shock-absorber",
-    "suspension strut complete": "shock-absorber",
-    "air spring damper": "shock-absorber",
-    "gas strut": "shock-absorber",
-    "brake pad set": "brake-pad",
-    "brake disc": "brake-disc",
-    "water pump": "water-pump",
-    "thermostat": "thermostat",
-    "control arm": "control-arm",
-    "wheel bearing": "wheel-bearing",
-    "engine mounting": "engine-mount",
-    "transmission mounting": "transmission-mount",
-    "oil filter": "oil-filter",
-    "air filter": "air-filter",
-    "cabin filter": "cabin-filter",
-    "fuel filter": "fuel-filter",
-    "spark plug": "spark-plug",
-    "ignition coil": "ignition-coil",
-    "sensor": "sensor",
-    "timing chain": "timing-chain",
-    "timing belt set": "timing-belt",
-    "belt tensioner": "belt-tensioner",
-}
+# Ordered: the first matching label wins, so specific names come before generic
+# ones ("lambda sensor" before "sensor", "radiator fan" before "radiator").
+TYPE_FAMILY_ORDERED = [
+    ("air suspension strut", "shock-absorber"),
+    ("suspension strut", "shock-absorber"),
+    ("air spring damper", "shock-absorber"),
+    ("shock absorber", "shock-absorber"),
+    ("gas spring", "gas-spring"),
+    ("gas strut", "gas-spring"),
+    ("warning contact", "brake-wear-sensor"),
+    ("wear indicator", "brake-wear-sensor"),
+    ("brake pad", "brake-pad"),
+    ("brake disc", "brake-disc"),
+    ("brake master cylinder", "brake-master-cylinder"),
+    ("wheel brake cylinder", "wheel-brake-cylinder"),
+    ("master cylinder, clutch", "clutch-master-cylinder"),
+    ("slave cylinder, clutch", "clutch-slave-cylinder"),
+    ("clutch master cylinder", "clutch-master-cylinder"),
+    ("clutch slave cylinder", "clutch-slave-cylinder"),
+    ("clutch pressure plate", "clutch-pressure-plate"),
+    ("clutch release bearing", "clutch-release-bearing"),
+    ("releaser", "clutch-release-bearing"),
+    ("clutch kit", "clutch-kit"),
+    ("water pump", "water-pump"),
+    ("fuel pump", "fuel-pump"),
+    ("fuel feed unit", "fuel-pump"),
+    ("thermostat", "thermostat"),
+    ("coolant flange", "coolant-flange"),
+    ("expansion tank", "coolant-expansion-tank"),
+    ("cap, coolant tank", "coolant-tank-cap"),
+    ("sealing cap", "coolant-tank-cap"),
+    ("radiator fan", "radiator-fan"),
+    ("fan, radiator", "radiator-fan"),
+    ("fan, engine cooling", "radiator-fan"),
+    ("electric motor, radiator fan", "radiator-fan"),
+    ("interior blower", "interior-blower"),
+    ("blower", "interior-blower"),
+    ("oil cooler", "oil-cooler"),
+    ("radiator", "radiator"),
+    ("ball joint", "ball-joint"),
+    ("tie rod end", "tie-rod"),
+    ("tie rod", "tie-rod"),
+    ("inner tie rod", "tie-rod"),
+    ("control arm-/trailing arm bush", "bushing"),
+    ("mounting, control", "bushing"),
+    ("bush", "bushing"),
+    ("control arm", "control-arm"),
+    ("track control arm", "control-arm"),
+    ("rod/strut, stabiliser", "stabilizer-link"),
+    ("stabiliser", "stabilizer-link"),
+    ("stabilizer", "stabilizer-link"),
+    ("wheel hub", "wheel-hub"),
+    ("wheel bearing", "wheel-bearing"),
+    ("joint kit, drive shaft", "cv-joint"),
+    ("cv joint", "cv-joint"),
+    ("bellow, drive shaft", "cv-boot"),
+    ("cv joint bellow", "cv-boot"),
+    ("engine mounting", "engine-mount"),
+    ("transmission mounting", "transmission-mount"),
+    ("mounting, manual transmission", "transmission-mount"),
+    ("mounting, automatic transmission", "transmission-mount"),
+    ("oil filter", "oil-filter"),
+    ("air filter", "air-filter"),
+    ("cabin filter", "cabin-filter"),
+    ("interior air filter", "cabin-filter"),
+    ("fuel filter", "fuel-filter"),
+    ("spark plug", "spark-plug"),
+    ("ignition cable kit", "ignition-cable-kit"),
+    ("ignition coil", "ignition-coil"),
+    ("lambda sensor", "lambda-sensor"),
+    ("sensor", "sensor"),
+    ("sender unit", "sensor"),
+    ("timing chain kit", "timing-chain"),
+    ("timing chain", "timing-chain"),
+    ("chain tensioner", "timing-chain-tensioner"),
+    ("timing belt", "timing-belt"),
+    ("v-ribbed belt", "belt"),
+    ("tensioner pulley", "belt-tensioner"),
+    ("belt tensioner", "belt-tensioner"),
+    ("deflection/guide pulley", "belt-tensioner"),
+    ("starter", "starter"),
+    ("alternator freewheel", "alternator-pulley"),
+    ("alternator", "alternator"),
+    ("gasket, cylinder head", "head-gasket"),
+    ("cylinder head gasket", "head-gasket"),
+    ("gasket, cylinder head cover", "valve-cover-gasket"),
+    ("gasket, exhaust manifold", "manifold-gasket"),
+    ("gasket, intake manifold", "manifold-gasket"),
+    ("shaft seal", "oil-seal"),
+    ("gasket", "gasket"),
+    ("horn", "horn"),
+    ("window regulator", "window-regulator"),
+    ("brake light switch", "switch"),
+    ("switch", "switch"),
+    ("screw plug", "oil-drain-plug"),
+    ("sealing plug", "oil-drain-plug"),
+    ("hose", "hose"),
+    ("wiper blade", "wiper-blade"),
+]
+TYPE_FAMILY = dict(TYPE_FAMILY_ORDERED)
 
 
 def norm(value: str) -> str:
     return re.sub(r"[^A-Z0-9]", "", str(value or "").upper())
 
 
+# Arabic/English part words -> family. Ordered: the first matching rule wins,
+# so specific names come first ("بيض مقص" before "مقص", "مساعد شنطة" before "مساعد",
+# "حساس تيل" before "تيل"). Spelling variants used in the CRM are included
+# (مياه/مياة/ميه، ثرموستات/ترموستات، طنبور/طنابير).
+EXPECTED_FAMILY_RULES = [
+    (("بيض مقص", "بيضة مقص", "ball joint"), "ball-joint"),
+    (("جلبة", "جلبه", "جلب ", "bushing", "control arm bush"), "bushing"),
+    (("مساعد شنطة", "مساعد شنطه", "مساعد كبوت", "مساعد باب", "gas spring", "tailgate strut"), "gas-spring"),
+    (("حساس تيل", "فيشة تيل", "فيشه تيل", "brake wear sensor", "wear sensor", "brake pad wear"), "brake-wear-sensor"),
+    (("حساس شكمان", "حساس اكسجين", "حساس أكسجين", "lambda", "oxygen sensor"), "lambda-sensor"),
+    (("ماستر فرامل", "brake master cylinder"), "brake-master-cylinder"),
+    (("ماستر عجل", "سلندر عجل", "wheel brake cylinder", "wheel cylinder"), "wheel-brake-cylinder"),
+    (("ماستر دبرياج سفلي", "ماستر دبرياج تحت", "slave cylinder"), "clutch-slave-cylinder"),
+    (("ماستر دبرياج", "clutch master cylinder"), "clutch-master-cylinder"),
+    (("بطاحة", "بطاحه", "pressure plate"), "clutch-pressure-plate"),
+    (("بلية دبرياج", "بليه دبرياج", "release bearing"), "clutch-release-bearing"),
+    (("طقم دبرياج", "clutch kit"), "clutch-kit"),
+    (("طلمبة بنزين", "طلمبه بنزين", "طرمبة بنزين", "fuel pump"), "fuel-pump"),
+    (("طلمبة مياه", "طلمبه مياه", "طلمبة مياة", "طلمبه مياة", "طلمبة مية", "طرمبة مياه", "طرمبة مياة", "water pump"), "water-pump"),
+    (("غطاء قربة", "غطا قربة", "غطاء قربه", "غطا قربه", "expansion tank cap", "coolant cap"), "coolant-tank-cap"),
+    ((" قربة", " قربه", "expansion tank"), "coolant-expansion-tank"),
+    (("شجرة", "شجره", "كوع ترموستات", "كوعة ترموستات", "كوعه ترموستات", "كوعة وش سلندر", "كوعة سخن", "كوعه سخن", "coolant flange"), "coolant-flange"),
+    (("ثرموستات", "ترموستات", "thermostat"), "thermostat"),
+    (("مروحة", "مروحه", "radiator fan"), "radiator-fan"),
+    (("بلاور", "blower"), "interior-blower"),
+    (("مبرد موتور", "مبرد زيت", "oil cooler"), "oil-cooler"),
+    (("رادياتير", "ردياتير", "radiator"), "radiator"),
+    (("تيش ميزان", "شداد ميزان", "stabilizer link", "stabiliser link"), "stabilizer-link"),
+    (("تيش", " بارة", " باره", "tie rod"), "tie-rod"),
+    (("قاعدة موتور", "قاعده موتور", "engine mount"), "engine-mount"),
+    (("قاعدة فتيس", "قاعده فتيس", "شداد فتيس", "transmission mount", "gearbox mount"), "transmission-mount"),
+    (("كوتش كوبلن", "جلد كوبلن", "cv boot"), "cv-boot"),
+    (("كوبلن", "cv joint"), "cv-joint"),
+    ((" صرة", " صره", "wheel hub"), "wheel-hub"),
+    (("بلية عجل", "بليه عجل", "رولمان بلي عجل", "wheel bearing"), "wheel-bearing"),
+    (("مساعد", "shock absorber", "shock absorbers", "suspension strut", "air suspension strut", "strut"), "shock-absorber"),
+    (("حساس", "sensor"), "sensor"),
+    (("تيل", "brake pad", "brake pads"), "brake-pad"),
+    (("طنابير", "طنبور", "طنبوره", "brake disc", "brake discs", "brake rotor", "rotor"), "brake-disc"),
+    (("مقص", "control arm"), "control-arm"),
+    (("فلتر زيت", "oil filter"), "oil-filter"),
+    (("فلتر هواء", "فلتر هوا", "air filter"), "air-filter"),
+    (("فلتر تكييف", "cabin filter"), "cabin-filter"),
+    (("فلتر بنزين", "fuel filter"), "fuel-filter"),
+    (("سلك بوجيهات", "ignition cable"), "ignition-cable-kit"),
+    (("بوجيه", "spark plug"), "spark-plug"),
+    (("كويل", "موبينة", "موبينه", "بوبينة", "بوبينه", "ignition coil"), "ignition-coil"),
+    (("بلية كاتينة", "بليه كاتينة", "بلية كاتينه"), "belt-tensioner"),
+    (("بلف كاتينة", "بلف كاتينه", "شداد كاتينة", "chain tensioner"), "timing-chain-tensioner"),
+    (("كاتينة", "كاتينه", "timing chain"), "timing-chain"),
+    (("طقم سير", "timing belt"), "timing-belt"),
+    (("بلية دينامو", "بليه دينامو", "شداد دينامو", " بكرة", " بكره", "tensioner pulley", "idler pulley"), "belt-tensioner"),
+    ((" سير ", " سير\n", "v-ribbed belt"), "belt"),
+    (("مارش", "starter"), "starter"),
+    (("دينامو", "alternator"), "alternator"),
+    (("جوان وش سلندر", "head gasket"), "head-gasket"),
+    (("جوان غطا تاكيهات", "جوان غطاء تاكيهات", "valve cover gasket"), "valve-cover-gasket"),
+    (("استك منفول", "جوان منفول", "manifold gasket"), "manifold-gasket"),
+    (("اويل سيل", "أويل سيل", "oil seal"), "oil-seal"),
+    (("جوان", "gasket"), "gasket"),
+    (("كلاكس", "horn"), "horn"),
+    (("ماكينة زجاج", "ماكينه زجاج", "ماكنة زجاج", "window regulator"), "window-regulator"),
+    (("ماكنة ستوب", "ماكينة ستوب", "مفتاح", "switch"), "switch"),
+    (("طبة كرتيرة", "طبة كارتير", "drain plug"), "oil-drain-plug"),
+    (("خرطوم", "كوعة بخار", "كوعه بخار", "hose"), "hose"),
+    (("مساحة", "مساحه", "ريشة", "wiper"), "wiper-blade"),
+]
+
+
 def expected_family(description: str) -> str:
-    text = str(description or "").lower()
-    rules = [
-        (("مساعد", "shock absorber", "shock absorbers", "suspension strut", "air suspension strut", "gas strut", "strut"), "shock-absorber"),
-        (("تيل", "brake pad", "brake pads"), "brake-pad"),
-        (("طنابير", "brake disc", "brake discs", "brake rotor", "rotor"), "brake-disc"),
-        (("طلمبة مياه", "طلمبه مياه", "water pump"), "water-pump"),
-        (("ثرموستات", "thermostat"), "thermostat"),
-        (("مقص", "control arm"), "control-arm"),
-        (("بلية عجل", "بليه عجل", "wheel bearing"), "wheel-bearing"),
-        (("فلتر زيت", "oil filter"), "oil-filter"),
-        (("فلتر هواء", "air filter"), "air-filter"),
-        (("فلتر تكييف", "cabin filter"), "cabin-filter"),
-        (("بوجيه", "spark plug"), "spark-plug"),
-        (("كويل", "ignition coil"), "ignition-coil"),
-    ]
-    for tokens, family in rules:
+    text = " " + str(description or "").lower() + " "
+    for tokens, family in EXPECTED_FAMILY_RULES:
         if any(token in text for token in tokens):
             return family
     return ""
@@ -71,12 +200,13 @@ def item_family(item: dict) -> str:
     ptype = str(item.get("product_type", "")).strip().lower()
     if ptype in TYPE_FAMILY:
         return TYPE_FAMILY[ptype]
-    for label, family in TYPE_FAMILY.items():
+    for label, family in TYPE_FAMILY_ORDERED:
         if label in ptype:
             return family
     slug = urlparse(str(item.get("url", ""))).path.lower()
-    for label, family in TYPE_FAMILY.items():
-        if label.replace(" ", "-") in slug:
+    for label, family in TYPE_FAMILY_ORDERED:
+        token = label.replace(", ", "-").replace(" ", "-").replace("/", "-")
+        if token in slug:
             return family
     return ""
 

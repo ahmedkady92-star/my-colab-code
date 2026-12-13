@@ -4,6 +4,15 @@ on:
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:
+    inputs:
+      retry_audited:
+        description: "One-off: retry rows that stopped after 2 attempts (use after improving the family rules)"
+        type: boolean
+        default: false
+      max_items:
+        description: "Rows to research in this run"
+        type: string
+        default: "20"
   push:
     branches:
       - main
@@ -41,7 +50,12 @@ jobs:
       - name: Enrich original and alternative fitment references
         env:
           ELKADY_SPREADSHEET_ID: 1A-8YoZkVIdelh2x3i7DmeFCERLeR1XREyEpK3Wrk6B0
-        run: python tools/enrich_ai_fitment_backlog_safe.py --max-items 20 --max-brands 5
+        run: |
+          RETRY_FLAG=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.retry_audited }}" = "true" ]; then
+            RETRY_FLAG="--retry-audited"
+          fi
+          python tools/enrich_ai_fitment_backlog_safe.py --max-items "${{ inputs.max_items || '20' }}" --max-brands 5 $RETRY_FLAG
       - name: Propagate fitment summaries to all matching AI price/brand rows
         env:
           ELKADY_SPREADSHEET_ID: 1A-8YoZkVIdelh2x3i7DmeFCERLeR1XREyEpK3Wrk6B0
