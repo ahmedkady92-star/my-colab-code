@@ -50,3 +50,36 @@ def test_every_expected_family_can_be_recognised_on_cars245():
     page_families = {family for _, family in TYPE_FAMILY_ORDERED}
     missing = {family for _, family in EXPECTED_FAMILY_RULES} - page_families
     assert not missing, missing
+
+
+def test_original_oem_page_takes_the_crm_family(monkeypatch):
+    """A page whose URL is the searched OEM itself gets the CRM family; other pages do not."""
+    from tools import cars245_result_gate as gate
+
+    class Resp:
+        def __init__(self, text):
+            self.text = text
+        def raise_for_status(self):
+            pass
+
+    pages = {
+        "https://cars245.com/en/item/audi-volkswagen-1K0721388S-master-cylinder/": "<h1>Master cylinder 1K0721388S</h1>",
+        "https://cars245.com/en/item/other-brand-12345-master-cylinder/": "<div>OE number 1K0721388S</div>",
+    }
+
+    class Session:
+        headers = {}
+        def get(self, url, timeout=30):
+            return Resp(pages[url])
+
+    monkeypatch.setattr(gate.requests, "Session", Session)
+    report = {
+        "alternatives": [{"url": u, "product_type": ""} for u in pages],
+        "fitments": [{"source_url": next(iter(pages)), "vehicle_make": "VW", "fitment_text": "GOLF V"}],
+    }
+    out = gate.validate_report(report, "1K0721388S", "ماستر دبرياج كهرباء A5")
+    fams = {p["url"]: (p["family"], p["family_source"]) for p in out["exact_page_evidence"]}
+    assert fams[next(iter(pages))] == ("clutch-master-cylinder", "oem_identity")
+    assert fams["https://cars245.com/en/item/other-brand-12345-master-cylinder/"] == ("", "")
+    assert out["family_match"] is True
+    assert out["safe_fitment_rows"] == 1

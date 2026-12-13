@@ -283,9 +283,18 @@ def validate_report(report: dict, searched_oem: str, description: str, max_urls:
             soup = BeautifulSoup(r.text, "html.parser")
             page_mentions_target = bool(target and target in norm(" ".join(soup.stripped_strings)))
             ok, evidence = oem_evidence(r.text, url, searched_oem)
+            family_source = "page_type" if fam else ""
+            # The parser only labels some product types. A page whose own URL is the
+            # searched OEM number IS that original part, so its family is the part
+            # family resolved from the CRM description. Cross-reference pages of other
+            # brands never get this shortcut.
+            if ok and evidence == "direct_url" and not fam and expected:
+                fam = expected
+                family_source = "oem_identity"
             page = {
                 "url": url,
                 "family": fam,
+                "family_source": family_source,
                 "evidence": evidence or "same_family_page_mentions_searched_oem",
                 "brand": item.get("brand", ""),
                 "part_number": item.get("part_number", ""),
