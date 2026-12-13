@@ -20,17 +20,17 @@
     "oem": "06A121114",
     "desc": "كوعة ترموستات A4 JP",
     "expected": "coolant-flange",
-    "page_family": "",
+    "page_family": "coolant-flange",
     "exact_oem_pages": 1,
     "fitments": 0,
     "candidate_fitments": 0,
     "alternatives": 1,
     "ai_eligible": false,
-    "reason": "Cars245 family mismatch: expected coolant-flange, got ",
+    "reason": "Cars245 same-family catalog mapping found; exact OEM/supersession not proven; no candidate fitment rows found",
     "exact_pages": [
       {
         "url": "https://cars245.com/en/item/audi-volkswagen-06A121114-adapter/",
-        "family": "",
+        "family": "coolant-flange",
         "evidence": "direct_url"
       }
     ],
@@ -48,12 +48,12 @@
     "fitments": 305,
     "candidate_fitments": 168,
     "alternatives": 1,
-    "ai_eligible": false,
-    "reason": "Cars245 same-family catalog mapping found; exact OEM/supersession not proven; candidate fitments stored for review",
+    "ai_eligible": true,
+    "reason": "",
     "exact_pages": [
       {
         "url": "https://cars245.com/en/item/audi-volkswagen-1K0721388S-master-cylinder/",
-        "family": "",
+        "family": "clutch-master-cylinder",
         "evidence": "direct_url"
       }
     ],
