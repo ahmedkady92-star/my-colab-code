@@ -11,6 +11,7 @@ on:
       - "automation/family_test/samples.json"
       - "tools/cars245_result_gate.py"
       - "supplier_automation.py"
+      - "automation/source_probe/probe.py"
 
 permissions:
   contents: write
@@ -64,6 +65,9 @@ jobs:
           for r in rows:
               print(json.dumps(r, ensure_ascii=False))
           PY
+      - name: Probe alternative catalogue sources (read-only)
+        continue-on-error: true
+        run: python automation/source_probe/probe.py automation_output/source_probe.json
       - name: Save the summary on this test branch (results only, no CRM writes)
         if: always()
         run: |
@@ -71,7 +75,8 @@ jobs:
           cp automation_output/family_test_summary.json automation/family_test/last_result.json || echo '[]' > automation/family_test/last_result.json
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add automation/family_test/last_result.json
+          cp automation_output/source_probe.json automation/source_probe/last_probe.json || true
+          git add automation/family_test/last_result.json automation/source_probe/last_probe.json || git add automation/family_test/last_result.json
           git commit -m "Dry-run result [skip ci]" || exit 0
           git push
       - uses: actions/upload-artifact@v4
