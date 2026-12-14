@@ -391,7 +391,7 @@ def main():
         attempts = []; best = None
         priorities = catalog_priority(row, target)[:args.max_brands]
         for catalog in priorities:
-            out = work / f"{rn}_{catalog}"
+            out = work / f"{rn}_{re.sub(r'[^A-Za-z0-9]+', '_', str(target))}_{catalog}"
             try:
                 payload = run_research(row, target, catalog, out)
                 sc = score(payload)
