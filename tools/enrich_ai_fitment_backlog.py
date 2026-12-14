@@ -402,6 +402,11 @@ def main():
                     best = (rank, sc, catalog, payload, fit_rows, mode, out / "import_payload.json")
                 if rank >= 2 or (rank == 1 and len(fit_rows) > 0):
                     break
+            except subprocess.TimeoutExpired:
+                attempts.append({"catalog": catalog, "error": "timeout after 90s"})
+            except subprocess.CalledProcessError as exc:
+                tail = (exc.stderr or "").strip().splitlines()[-1:] or [""]
+                attempts.append({"catalog": catalog, "error": f"exit {exc.returncode}: {tail[0][:200]}"})
             except Exception as exc:
                 attempts.append({"catalog": catalog, "error": str(exc)[:220]})
 

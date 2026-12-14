@@ -25,6 +25,7 @@ on:
 permissions:
   contents: read
   id-token: write
+  actions: write
 
 concurrency:
   group: supplier-sheet-auto-trigger
@@ -65,6 +66,25 @@ jobs:
           ELKADY_SOURCE_SPREADSHEET_ID: 1A-8YoZkVIdelh2x3i7DmeFCERLeR1XREyEpK3Wrk6B0
           ELKADY_SAFE_SPREADSHEET_ID: 1d3J25P1L6oBOMCb6O3_xdRXie-FV-qvRbWEBv53jgYs
         run: python tools/sync_whatsapp_safe_kb.py --apply --report automation_output/whatsapp_safe_sync_after_fitment.json
+      - name: Start the next batch while website-bot parts remain
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY' > automation_output/continue.txt
+          import json
+          from pathlib import Path
+          r = json.loads(Path("automation_output/ai_fitment_backlog_report.json").read_text(encoding="utf-8"))
+          left = int(r.get("priority_rows_in_backlog", 0)) - len(r.get("processed", []))
+          worked = any(p.get("mode") != "ERROR" for p in r.get("processed", []))
+          print("yes" if left > 0 and worked else "no")
+          PY
+          if [ "$(cat automation_output/continue.txt)" = "yes" ]; then
+            gh workflow run ai-fitment-backlog.yml --ref "${GITHUB_REF_NAME}"
+            echo "Next batch queued."
+          else
+            echo "No website-bot parts left (or nothing could be researched); not chaining."
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: ai-fitment-backlog-report
