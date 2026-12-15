@@ -99,6 +99,40 @@ def sanitize_row(headers, vals):
     return [out[h] for h in HEADERS]
 
 
+def _part_key(value):
+    return re.sub(r"[^A-Z0-9]", "", clean_text(value).upper())
+
+
+def keep_latest_price_per_part_brand(rows):
+    """Keep one customer price per (part number, brand): the most recently checked row.
+
+    Older supplier quotes for the same part and brand stay in the CRM as history,
+    but are not sent to the WhatsApp bot, so it never quotes two prices for one item.
+    Rows without a part number or brand are kept untouched. On equal dates the
+    later row in the source feed wins (newer rows are appended at the bottom).
+    """
+    pn_i, brand_i = HEADERS.index("Part_Number"), HEADERS.index("Brand")
+    date_i = HEADERS.index("Last_Checked_At")
+    latest = {}
+    for pos, row in enumerate(rows):
+        pn, brand = _part_key(row[pn_i]), clean_text(row[brand_i]).upper()
+        if not pn or not brand:
+            continue
+        key = (pn, brand)
+        stamp = (clean_text(row[date_i])[:10], pos)
+        if key not in latest or stamp >= latest[key][0]:
+            latest[key] = (stamp, pos)
+    keep_pos = {pos for _, pos in latest.values()}
+    kept, superseded = [], 0
+    for pos, row in enumerate(rows):
+        pn, brand = _part_key(row[pn_i]), clean_text(row[brand_i]).upper()
+        if pn and brand and pos not in keep_pos:
+            superseded += 1
+            continue
+        kept.append(row)
+    return kept, superseded
+
+
 def find_leaks(rows):
     leakage = []
     leaking_indexes = set()
@@ -127,7 +161,7 @@ def main():
         raise RuntimeError(f"Source AI feed missing headers: {missing}")
 
     idx = {h: source_headers.index(h) for h in HEADERS}
-    safe_rows = []
+    valid_rows = []
     invalid = 0
     for raw in src[1:]:
         padded = raw + [""] * (len(source_headers) - len(raw))
@@ -135,7 +169,10 @@ def main():
         if not clean_text(ordered[0]).startswith("AI-"):
             invalid += 1
             continue
-        safe_rows.append(sanitize_row(HEADERS, ordered))
+        valid_rows.append(ordered)
+
+    valid_rows, superseded = keep_latest_price_per_part_brand(valid_rows)
+    safe_rows = [sanitize_row(HEADERS, ordered) for ordered in valid_rows]
 
     # Defense in depth: a bad/unknown row must never stop the entire WhatsApp
     # knowledge sync. Any row that still contains a blocked token after generic
@@ -166,6 +203,7 @@ def main():
         "source_rows": len(src) - 1,
         "safe_rows": len(safe_rows),
         "invalid_source_rows_skipped": invalid,
+        "older_duplicate_prices_superseded": superseded,
         "target_existing_rows": target_existing_rows,
         "leakage_detected": len(leakage),
         "quarantined_rows": quarantined,
