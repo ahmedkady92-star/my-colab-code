@@ -16,7 +16,7 @@ concurrency:
 jobs:
   process-new-supplier-rows:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
@@ -38,7 +38,7 @@ jobs:
       - name: Process new supplier rows only
         env:
           ELKADY_SPREADSHEET_ID: 1A-8YoZkVIdelh2x3i7DmeFCERLeR1XREyEpK3Wrk6B0
-        run: python tools/process_new_supplier_rows.py --baseline-row 1229 --max-candidates 2
+        run: python tools/process_new_supplier_rows.py --baseline-row 1229 --max-candidates 10
 
       - name: Relink processed rows to verified master Product_ID
         env:
