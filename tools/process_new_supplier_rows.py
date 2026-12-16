@@ -185,6 +185,12 @@ def main():
         notes = str(r.get("Notes", "")).upper()
         if "SOURCE_QUARANTINED" in notes:
             continue
+        # The run stamps this note on the row itself after a successful sync. The
+        # 43_Sync_Audit check below can miss a row when an older identical offer
+        # (same supplier/part/brand/cost) is matched first and audited under its ID,
+        # which made the same rows repeat every run and starve the queue.
+        if "AUTO TRIGGER PROCESSED VIA CARS245" in notes and not args.reprocess:
+            continue
         if brand.upper() in {"BRAND NOT STATED", "UNKNOWN", "غير مذكور", "خيار 1", "خيار 2"}:
             continue
         if offer_id in processed and not args.reprocess:
