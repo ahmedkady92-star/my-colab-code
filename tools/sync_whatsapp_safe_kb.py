@@ -20,6 +20,7 @@ HEADERS = [
 BLOCKED_TOKENS = [
     "supplier", "kano", "ksg", "cost", "profit", "margin", "github", "source_record",
     "supplier_cost", "target profit", "raw pre-discount", "internal calculated",
+    "مورد",
 ]
 
 
@@ -41,8 +42,24 @@ def safe_id(original):
     return f"WAI-{digest}"
 
 
+# Customers must never hear about a supplier: availability is confirmed by the
+# ELKADY AUTO PARTS team. Rephrase the Arabic supplier wording found in feed text.
+ARABIC_SUPPLIER_REPLACEMENTS = [
+    (r"تطبيق\s+المورد", "التوافق المسجل"),
+    (r"حسب\s+(?:وصف\s+)?(?:رد|صورة|وصف|كلام)\s+المورد", ""),
+    (r"(?:من|عند|لدى|مع)\s+المورد", "من فريق ELKADY AUTO PARTS"),
+    (r"ال?مورد(?:ين)?", ""),
+]
+
+
+def scrub_supplier_words(txt):
+    for pattern, repl in ARABIC_SUPPLIER_REPLACEMENTS:
+        txt = re.sub(pattern, repl, txt)
+    return txt
+
+
 def scrub_blocked_tokens(value):
-    txt = clean_text(value)
+    txt = scrub_supplier_words(clean_text(value))
     for token in BLOCKED_TOKENS:
         txt = re.sub(re.escape(token), "", txt, flags=re.I)
     txt = re.sub(r"\s{2,}", " ", txt)
