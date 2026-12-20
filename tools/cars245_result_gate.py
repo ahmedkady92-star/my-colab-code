@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 import requests
 from bs4 import BeautifulSoup
 
-from cars245_direct import brand_matches, is_aftermarket_brand, url_brand_slug
+from cars245_direct import brand_matches, infer_family, is_aftermarket_brand, url_brand_slug
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/139 Safari/537.36",
@@ -266,6 +266,10 @@ def _dedupe_fitments(rows: list[dict]) -> list[dict]:
 def validate_report(report: dict, searched_oem: str, description: str, max_urls: int = 16,
                     brand_hint: str = "") -> dict:
     expected = expected_family(description)
+    if not expected and brand_hint and is_aftermarket_brand(brand_hint):
+        # No description on the queue row: the brand's numbering gives the family
+        # (TRW GDB = brake pads, Metelli 22xxxxx = brake pads...).
+        expected = infer_family(brand_hint, searched_oem)
     target = norm(searched_oem)
     aliases = [a for a in report.get("search_aliases", []) if norm(a) and norm(a) != target]
     # An aftermarket article number (BREMI 20702, NTY HCZ-AU-002) is only unique

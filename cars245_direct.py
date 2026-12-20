@@ -71,6 +71,36 @@ FAMILY_TYPE_SLUGS = {
 }
 
 
+# Part family from the manufacturer's own numbering, for queue rows that have
+# no description (most ICER/TRW/Metelli rows): without a family the item URL
+# cannot be built. Checked on Cars245 20 Dec 2026 (TRW GDB1200, METELLI 2209560,
+# DENCKERMANN A210559 pages exist under these types).
+BRAND_CODE_FAMILY = [
+    ("TRW", r"GDB\d", "brake-pad"),
+    ("TRW", r"DF\d", "brake-disc"),
+    ("METELLI", r"22\d{5}", "brake-pad"),
+    ("METELLI", r"23\d{5}", "brake-disc"),
+    ("ICER", r"18\d{4,7}", "brake-pad"),
+    ("LUCAS", r"DMB\d", "ignition-coil"),
+    ("DENCKERMANN", r"A21\d", "oil-filter"),
+    ("DENCKERMANN", r"A14\d", "air-filter"),
+    ("DENCKERMANN", r"M11\d", "cabin-filter"),
+    ("MAXGEAR", r"230\d{3}", "brake-wear-sensor"),
+    ("NTY", r"HCZ", "brake-wear-sensor"),
+    ("NTY", r"FOF", "oil-filter"),
+    ("NTY", r"CCL", "oil-cooler"),
+    ("BREMI", r"20\d{3}", "ignition-coil"),
+]
+
+
+def infer_family(brand: str, code: str) -> str:
+    b, c = norm(brand), norm(code)
+    for rb, pattern, family in BRAND_CODE_FAMILY:
+        if b == rb and re.match(pattern, c):
+            return family
+    return ""
+
+
 def norm(value: str) -> str:
     return re.sub(r"[^A-Z0-9]", "", str(value or "").upper())
 
