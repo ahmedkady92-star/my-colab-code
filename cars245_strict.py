@@ -22,6 +22,10 @@ import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 
+import cars245_direct
+from tools.cars245_result_gate import TYPE_FAMILY_ORDERED as GATE_TYPE_FAMILY_ORDERED
+from tools.cars245_result_gate import expected_family as gate_expected_family
+
 BASE_URL = "https://cars245.com"
 SEARCH_PATH = "/en/catalog/car-audi/?q={query}"
 HEADERS = {
@@ -137,9 +141,39 @@ def _split_brand_code(base: str) -> tuple[str, str]:
     return brand, code
 
 
+def _split_unknown_type_heading(text: str) -> tuple[str, str, str]:
+    """Split 'NTY HCZ-AU-002 Warning Contact, brake pad wear' style headings.
+
+    Cars245 has hundreds of product types; when the type is not in
+    PRODUCT_TYPES the old parser could not find the article number, dropped the
+    product and its whole vehicle list. Brand = leading words without digits,
+    code = the first digit-bearing token (or a run of 2-4 numeric chunks such as
+    'TOPRAN 115 408'), type = the rest.
+    """
+    tokens = re.sub(r"\s+", " ", text).strip().split(" ")
+    idx = next((i for i, t in enumerate(tokens) if re.search(r"\d", t)), -1)
+    if idx < 1:
+        return "", "", ""
+    brand = " ".join(tokens[:idx]).strip().upper()
+    if not re.search(r"[A-Z]", brand, re.I):
+        return "", "", ""
+    end = idx + 1
+    # Spaced article numbers: 'TOPRAN 115 408', 'BOSCH 1 987 473 603',
+    # 'AUDI / VOLKSWAGEN 4M0 615 121 P'. Product-type words are Title case, so
+    # only short all-caps/digit chunks are joined.
+    if re.fullmatch(r"[0-9A-Z]{1,4}", tokens[idx]):
+        while end < len(tokens) and end - idx < 5 and re.fullmatch(r"[0-9A-Z]{1,4}", tokens[end]):
+            end += 1
+    code = "".join(tokens[idx:end]).upper().strip(",;")
+    ptype = " ".join(tokens[end:]).strip()
+    return brand, code, ptype
+
+
 def parse_product_heading(text: str) -> tuple[str, str, str]:
     base, ptype = _strip_product_type(text)
     brand, code = _split_brand_code(base)
+    if (not brand or not code) and not ptype:
+        brand, code, ptype = _split_unknown_type_heading(text)
     if not brand or not code or BAD_TOKEN_RE.search(brand) or BAD_TOKEN_RE.search(code):
         return "", "", ptype
     return brand, code, ptype
@@ -153,7 +187,17 @@ def heading_from_soup(soup: BeautifulSoup) -> str:
 
 
 def type_family(ptype: str) -> str:
-    return TYPE_FAMILY.get(ptype, "")
+    if ptype in TYPE_FAMILY:
+        return TYPE_FAMILY[ptype]
+    # Types outside the short list above ("Warning Contact, brake pad wear",
+    # "Oil Cooler, engine oil", "Coolant Flange") use the gate's ordered labels.
+    low = str(ptype or "").strip().lower()
+    if not low:
+        return ""
+    for label, family in GATE_TYPE_FAMILY_ORDERED:
+        if label in low:
+            return family
+    return ""
 
 
 def product_type_from_url(url: str) -> str:
@@ -291,25 +335,65 @@ def extract_fitment_rows(soup: BeautifulSoup, product_url: str) -> list[dict]:
     return rows
 
 
-def scrape_strict(part: str, max_products: int = 50, delay: float = 0.4, output_dir: str = "output") -> dict:
+def direct_lookup(s: requests.Session, part: str, brand_hint: str, family: str) -> list[tuple]:
+    """Open the brand's own Cars245 item page directly (see cars245_direct)."""
+    variants = cars245_direct.code_variants(brand_hint, part)
+    hits = []
+    for url in cars245_direct.direct_item_urls(brand_hint, part, family, BASE_URL):
+        try:
+            r = s.get(url, timeout=30)
+        except requests.RequestException:
+            continue
+        if r.status_code != 200:
+            continue
+        sp = BeautifulSoup(r.text, "html.parser")
+        heading = heading_from_soup(sp)
+        if not cars245_direct.heading_is_part(heading, brand_hint, variants):
+            continue
+        final = r.url.split("?")[0] if getattr(r, "url", "") else url
+        hits.append((final, sp))
+        break  # one confirmed page of the brand is the part itself
+    return hits
+
+
+def scrape_strict(part: str, max_products: int = 50, delay: float = 0.4, output_dir: str = "output",
+                  brand_hint: str = "", description: str = "") -> dict:
     s = session()
-    links = search_links(s, part)[:max_products]
     Path(output_dir).mkdir(parents=True, exist_ok=True)
+    family_hint = gate_expected_family(description) if description else ""
+    direct_hits = direct_lookup(s, part, brand_hint, family_hint) if brand_hint and family_hint else []
+    direct_urls = [u for u, _ in direct_hits]
+    try:
+        searched = search_links(s, part)
+        search_error = ""
+    except requests.RequestException as exc:
+        # A failing catalog search must not discard a confirmed direct page.
+        if not direct_hits:
+            raise
+        searched, search_error = [], str(exc)[:160]
+    links = (direct_urls + [u for u in searched if u not in direct_urls])[:max_products]
     products, alternatives, oem_refs, all_fitments = [], [], [], []
     known_brands: set[str] = set()
     soups = []
 
     # First pass: parse search-result products and determine the dominant part family.
+    preloaded = dict(direct_hits)
     parsed_search = []
     for url in links:
-        sp = soup_get(s, url)
+        sp = preloaded.get(url) or soup_get(s, url)
         heading = heading_from_soup(sp)
         brand, code, ptype = parse_product_heading(heading)
         if not ptype:
             ptype = product_type_from_url(url)
         parsed_search.append((url, sp, brand, code, ptype))
+    direct_families = [type_family(x[4]) for x in parsed_search if x[0] in preloaded and type_family(x[4])]
     families = [type_family(x[4]) for x in parsed_search if type_family(x[4])]
-    allowed_family = Counter(families).most_common(1)[0][0] if families else ""
+    if direct_families:
+        # The brand's own page defines the family; other search hits of a
+        # different family (e.g. a same-number gear-lever gaiter) are dropped.
+        allowed_family = direct_families[0]
+    else:
+        allowed_family = Counter(families).most_common(1)[0][0] if families else ""
 
     for i, (url, sp, brand, code, ptype) in enumerate(parsed_search, 1):
         soups.append((url, sp))
@@ -354,6 +438,10 @@ def scrape_strict(part: str, max_products: int = 50, delay: float = 0.4, output_
     pd.DataFrame(fitments).to_csv(Path(output_dir) / f"cars245_{slug}_fitment.csv", index=False, encoding="utf-8-sig")
     report = {
         "search_part": part.upper(),
+        "brand_hint": brand_hint,
+        "direct_item_urls": direct_urls,
+        "search_aliases": cars245_direct.code_variants(brand_hint, part) if direct_urls else [],
+        "search_error": search_error,
         "product_links_found": len(links),
         "allowed_product_family": allowed_family,
         "alternatives_found": len(merged_alts),
@@ -372,8 +460,11 @@ def main() -> None:
     p.add_argument("--max-products", type=int, default=50)
     p.add_argument("--delay", type=float, default=0.4)
     p.add_argument("--output-dir", default="output")
+    p.add_argument("--brand-hint", default="", help="Manufacturer of the part (e.g. NTY, BREMI) for direct item lookup")
+    p.add_argument("--description", default="", help="CRM part description used to resolve the part family")
     args = p.parse_args()
-    r = scrape_strict(args.part_number, args.max_products, args.delay, args.output_dir)
+    r = scrape_strict(args.part_number, args.max_products, args.delay, args.output_dir,
+                      brand_hint=args.brand_hint, description=args.description)
     print(f"product_links_found={r['product_links_found']}")
     print(f"allowed_product_family={r['allowed_product_family']}")
     print(f"alternatives_found={r['alternatives_found']}")
