@@ -8,6 +8,8 @@ from urllib.parse import urlparse
 import requests
 from bs4 import BeautifulSoup
 
+from cars245_direct import brand_matches, is_aftermarket_brand, url_brand_slug
+
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/139 Safari/537.36",
     "Accept-Language": "en-US,en;q=0.9",
@@ -211,6 +213,12 @@ def item_family(item: dict) -> str:
     return ""
 
 
+OEM_URL_BRANDS = {
+    "audi-volkswagen", "audi", "volkswagen", "skoda", "seat", "porsche", "bentley",
+    "mercedes-benz", "bmw", "jaguar", "land-rover", "volvo",
+}
+
+
 def _reference_blocks(soup: BeautifulSoup):
     needles = (
         "oe number", "oem", "original number", "cross reference", "alternative products",
@@ -223,18 +231,18 @@ def _reference_blocks(soup: BeautifulSoup):
             yield text
 
 
-def oem_evidence(html: str, url: str, searched_oem: str) -> tuple[bool, str]:
-    target = norm(searched_oem)
-    if not target:
+def oem_evidence(html: str, url: str, searched_oem: str, aliases: list[str] | None = None) -> tuple[bool, str]:
+    targets = [t for t in dict.fromkeys([norm(searched_oem)] + [norm(a) for a in (aliases or [])]) if t]
+    if not targets:
         return False, ""
-    if target in norm(url):
+    if any(t in norm(url) for t in targets):
         return True, "direct_url"
     soup = BeautifulSoup(html, "html.parser")
     h1 = soup.find("h1")
-    if h1 and target in norm(h1.get_text(" ", strip=True)):
+    if h1 and any(t in norm(h1.get_text(" ", strip=True)) for t in targets):
         return True, "direct_heading"
     for text in _reference_blocks(soup):
-        if target not in norm(text):
+        if not any(t in norm(text) for t in targets):
             continue
         low = text.lower()
         if any(x in low for x in ("replaced by", "replaces", "replacement")):
@@ -255,9 +263,15 @@ def _dedupe_fitments(rows: list[dict]) -> list[dict]:
     return out
 
 
-def validate_report(report: dict, searched_oem: str, description: str, max_urls: int = 16) -> dict:
+def validate_report(report: dict, searched_oem: str, description: str, max_urls: int = 16,
+                    brand_hint: str = "") -> dict:
     expected = expected_family(description)
     target = norm(searched_oem)
+    aliases = [a for a in report.get("search_aliases", []) if norm(a) and norm(a) != target]
+    # An aftermarket article number (BREMI 20702, NTY HCZ-AU-002) is only unique
+    # together with its brand: 3RG also sells a 20702. With a brand hint, a page
+    # proves identity only when it is that brand's page.
+    guard_brand = brand_hint if brand_hint and is_aftermarket_brand(brand_hint) else ""
     session = requests.Session()
     session.headers.update(HEADERS)
 
@@ -281,14 +295,28 @@ def validate_report(report: dict, searched_oem: str, description: str, max_urls:
             r = session.get(url, timeout=30)
             r.raise_for_status()
             soup = BeautifulSoup(r.text, "html.parser")
-            page_mentions_target = bool(target and target in norm(" ".join(soup.stripped_strings)))
-            ok, evidence = oem_evidence(r.text, url, searched_oem)
+            page_text = norm(" ".join(soup.stripped_strings))
+            page_mentions_target = any(t in page_text for t in [target] + [norm(a) for a in aliases] if t)
+            ok, evidence = oem_evidence(r.text, url, searched_oem, aliases)
+            h1 = soup.find("h1")
+            heading = h1.get_text(" ", strip=True) if h1 else ""
+            if guard_brand and evidence in ("direct_url", "direct_heading") and not (
+                brand_matches(heading, guard_brand) or brand_matches(url_brand_slug(url), guard_brand)
+            ):
+                # Same number, different manufacturer: not the searched part.
+                ok, evidence = False, ""
+                page_mentions_target = False
             family_source = "page_type" if fam else ""
             # The parser only labels some product types. A page whose own URL is the
             # searched OEM number IS that original part, so its family is the part
             # family resolved from the CRM description. Cross-reference pages of other
             # brands never get this shortcut.
-            if ok and evidence == "direct_url" and not fam and expected:
+            # Only a car maker's own page (audi-volkswagen-..., porsche-...) or the
+            # hinted manufacturer's page gets this shortcut: aftermarket numbers
+            # repeat across brands (3RG 20702 gaiter vs BREMI 20702 coil).
+            own_page = url_brand_slug(url) in OEM_URL_BRANDS or bool(
+                guard_brand and brand_matches(url_brand_slug(url), guard_brand))
+            if ok and evidence == "direct_url" and not fam and expected and own_page:
                 fam = expected
                 family_source = "oem_identity"
             page = {

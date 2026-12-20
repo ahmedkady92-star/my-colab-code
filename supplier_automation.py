@@ -2,6 +2,7 @@
 import argparse, json, math, subprocess, sys
 from pathlib import Path
 
+import cars245_direct
 from tools.cars245_result_gate import EXPECTED_FAMILY_RULES, validate_report
 
 TIERS = [
@@ -67,8 +68,14 @@ def main():
     cars = out / "cars245"
     cars.mkdir(exist_ok=True)
 
+    # The manufacturer brand lets the scraper open that brand's own Cars245 page
+    # directly and stops same-number pages of other brands being accepted.
+    brand_hint = str(offer.get("manufacturer_brand", "") or "").strip()
+    if not cars245_direct.is_aftermarket_brand(brand_hint):
+        brand_hint = ""
     subprocess.run([sys.executable, "cars245_multibrand.py", catalog_brand, oem,
-                    "--max-products", "20", "--delay", "0", "--output-dir", str(cars)], check=True)
+                    "--max-products", "20", "--delay", "0", "--output-dir", str(cars),
+                    "--brand-hint", brand_hint, "--description", description], check=True)
     subprocess.run([sys.executable, "cars245_fitment_enrich.py", "--input-dir", str(cars), "--max-urls", "8"], check=True)
 
     reports = list(cars.glob("*_strict.json"))
@@ -76,7 +83,7 @@ def main():
         raise SystemExit(f"Expected one Cars245 report, got {len(reports)}")
     report = json.loads(reports[0].read_text(encoding="utf-8"))
 
-    validation = validate_report(report, oem, description)
+    validation = validate_report(report, oem, description, brand_hint=brand_hint)
     expected_family = validation.get("expected_family", "")
     strong_family = validation.get("validated_family", "")
     candidate_family = validation.get("candidate_family", "")
