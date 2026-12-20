@@ -173,3 +173,44 @@ class OtherScenarios(unittest.TestCase):
         v = gate.validate_report(report, "06M905606F", "بوجيهات / Spark plugs")
         self.assertEqual(v["exact_oem_urls"], [OEM_PLUG])
         self.assertEqual(len(v["safe_fitments"]), 1)
+
+
+class FamilyFromNumbering(unittest.TestCase):
+    def test_rows_without_description_still_get_a_family(self):
+        self.assertEqual(direct.infer_family("TRW", "GDB1200"), "brake-pad")
+        self.assertEqual(direct.infer_family("METELLI", "2209560"), "brake-pad")
+        self.assertEqual(direct.infer_family("DENCKERMANN", "A210559"), "oil-filter")
+        self.assertEqual(direct.infer_family("ATE", "21263014"), "")
+        self.assertIn("https://cars245.com/en/item/metelli-2209560-brake-pad-set-disc-brake/",
+                      direct.direct_item_urls("METELLI", "2209560", direct.infer_family("METELLI", "2209560")))
+
+
+METELLI = "https://cars245.com/en/item/metelli-2209560-brake-pad-set-disc-brake/"
+
+
+class NoDescriptionSession(FakeSession):
+    def get(self, url, timeout=30):
+        if "/en/catalog/" in url:
+            return FakeResp(url, "<html><body>nothing</body></html>")
+        if url == METELLI:
+            return FakeResp(url, page("METELLI 2209560 Brake Pad Set, disc brake", PORSCHE_ROWS))
+        return FakeResp(url, "not found", 404)
+
+
+class NoDescriptionRow(unittest.TestCase):
+    def setUp(self):
+        self._session, self._gate_session = strict.session, gate.requests.Session
+        strict.session = lambda: NoDescriptionSession()
+        gate.requests.Session = NoDescriptionSession
+
+    def tearDown(self):
+        strict.session, gate.requests.Session = self._session, self._gate_session
+
+    def test_metelli_row_without_description_is_found_and_validated(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = strict.scrape_strict("2209560", 20, 0, d, brand_hint="METELLI", description="")
+        self.assertEqual(r["direct_item_urls"], [METELLI])
+        v = gate.validate_report(r, "2209560", "", brand_hint="METELLI")
+        self.assertEqual(v["expected_family"], "brake-pad")
+        self.assertTrue(v["family_match"])
+        self.assertEqual(v["exact_oem_urls"], [METELLI])

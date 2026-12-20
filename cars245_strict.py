@@ -360,7 +360,8 @@ def scrape_strict(part: str, max_products: int = 50, delay: float = 0.4, output_
                   brand_hint: str = "", description: str = "") -> dict:
     s = session()
     Path(output_dir).mkdir(parents=True, exist_ok=True)
-    family_hint = gate_expected_family(description) if description else ""
+    family_hint = (gate_expected_family(description) if description else "") or \
+        cars245_direct.infer_family(brand_hint, part)
     direct_hits = direct_lookup(s, part, brand_hint, family_hint) if brand_hint and family_hint else []
     direct_urls = [u for u, _ in direct_hits]
     try:
