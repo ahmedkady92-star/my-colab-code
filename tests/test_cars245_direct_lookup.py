@@ -224,3 +224,28 @@ class ElectricVehicleRows(unittest.TestCase):
         rows = enrich.extract_text_fitments(html, "https://cars245.com/en/item/trw-GDB2351-brake-pad-set-disc-brake/")
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["vehicle_make"], "JAGUAR")
+
+
+TRW = "https://cars245.com/en/item/trw-GDB2351-brake-pad-set-disc-brake/"
+
+
+class BrakePadBrandPage(unittest.TestCase):
+    def test_brand_page_alone_gives_fitments(self):
+        html = page("TRW GDB2351 Brake Pad Set, disc brake", [
+            ("JAGUAR", "I-PACE (X590)", "QG", "Electric", "None", "400hp", "294kw", "2018-now"),
+            ("JAGUAR", "I-PACE (X590)", "QG", "Electric", "None", "321hp", "236kw", "2020-now"),
+        ])
+
+        class S(FakeSession):
+            def get(self, url, timeout=30):
+                return FakeResp(url, html)
+
+        with tempfile.TemporaryDirectory() as d:
+            path = __import__("pathlib").Path(d) / "GDB2351_strict.json"
+            path.write_text(json.dumps({"search_part": "GDB2351", "allowed_product_family": "brake-pad",
+                                        "direct_item_urls": [TRW],
+                                        "alternatives": [{"brand": "TRW", "part_number": "GDB2351", "url": TRW}]}), encoding="utf-8")
+            enrich.enrich_file(path, S(), 8)
+            data = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(data["fitment_enrichment"]["exact_oem_urls"], 1)
+        self.assertEqual(len(data["fitments"]), 2)
