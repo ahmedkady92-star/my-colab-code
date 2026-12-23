@@ -158,6 +158,11 @@ def main():
         },
         "cars245": {
             "product_links_found": report.get("product_links_found", 0),
+            # Diagnostics: which brand page was opened directly, and whether the
+            # catalog search failed, so an empty result can be explained.
+            "brand_hint": brand_hint,
+            "direct_item_urls": report.get("direct_item_urls", []),
+            "search_error": report.get("search_error", ""),
             "allowed_product_family": effective_family,
             "raw_dominant_product_family": report.get("allowed_product_family", ""),
             "alternatives_found": len(safe_alternatives),

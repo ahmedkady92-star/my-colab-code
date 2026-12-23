@@ -214,3 +214,13 @@ class NoDescriptionRow(unittest.TestCase):
         self.assertEqual(v["expected_family"], "brake-pad")
         self.assertTrue(v["family_match"])
         self.assertEqual(v["exact_oem_urls"], [METELLI])
+
+
+class ElectricVehicleRows(unittest.TestCase):
+    def test_ev_rows_without_displacement_are_kept(self):
+        html = page("TRW GDB2351 Brake Pad Set, disc brake", [
+            ("JAGUAR", "I-PACE (X590)", "AJ-EV", "Electric", "", "400hp", "294kw", "2018-now"),
+        ])
+        rows = enrich.extract_text_fitments(html, "https://cars245.com/en/item/trw-GDB2351-brake-pad-set-disc-brake/")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["vehicle_make"], "JAGUAR")
