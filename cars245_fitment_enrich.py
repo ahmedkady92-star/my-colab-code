@@ -17,7 +17,7 @@ HEADERS={"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537
 VEHICLE_MAKES=("MERCEDES-BENZ","MERCEDES","AUDI","VOLKSWAGEN","VW","SKODA","SEAT","PORSCHE","BENTLEY","BMW","LAND ROVER","JAGUAR","VOLVO")
 MAKE_ALT="|".join(sorted((re.escape(x) for x in VEHICLE_MAKES),key=len,reverse=True))
 FUEL_RE=r"(?:Petrol/Compressed Natural Gas \(CNG\)|Petrol/Ethanol|Petrol/Electric|Diesel/Electric|Petrol|Diesel|CNG|Electric)"
-VEHICLE_ENTRY_RE=re.compile(rf"(?P<entry>\b(?P<make>{MAKE_ALT})\s+(?:(?!\bImportant\s+notes\s*:).){{1,260}}?\b{FUEL_RE}\b\s+\d{{1,2}}(?:[.,]\d+)?\s+\d{{2,4}}\s*hp\s+\d{{2,4}}\s*kw\s+(?P<year_from>(?:19|20)\d{{2}})\s*[-–]\s*(?P<year_to>(?:(?:19|20)\d{{2}}|now|current))\b)",re.I)
+VEHICLE_ENTRY_RE=re.compile(rf"(?P<entry>\b(?P<make>{MAKE_ALT})\s+(?:(?!\bImportant\s+notes\s*:).){{1,260}}?\b{FUEL_RE}\b\s+(?:\d{{1,2}}(?:[.,]\d+)?\s+)?\d{{2,4}}\s*hp\s+\d{{2,4}}\s*kw\s+(?P<year_from>(?:19|20)\d{{2}})\s*[-–]\s*(?P<year_to>(?:(?:19|20)\d{{2}}|now|current))\b)",re.I)
 NEXT_VEHICLE_RE=re.compile(rf"\b(?:{MAKE_ALT})\s+",re.I)
 APP_MARKER_RE=re.compile(r"Brand\s+Model\s+Engine\s+code\s+Fuel\s+Displacement\s+HP\s+KW\s+Year",re.I)
 

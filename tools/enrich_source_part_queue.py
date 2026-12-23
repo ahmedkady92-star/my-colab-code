@@ -43,7 +43,7 @@ def main():
                 # Source-only imports never create unconditional/AI-safe claims.
                 if mode=='AI_SAFE':mode='STRONG_REVIEW'
                 rank={'NO_FITMENT_EVIDENCE':0,'CANDIDATE_REVIEW':1,'STRONG_REVIEW':2}[mode]
-                attempts.append({'catalog':cat,'mode':mode,'rows':len(rows)})
+                c245=payload.get('cars245',{});attempts.append({'catalog':cat,'mode':mode,'rows':len(rows),'direct':c245.get('direct_item_urls',[]),'links':c245.get('product_links_found',0),'search_error':c245.get('search_error','')})
                 if best is None or (rank,len(rows))>(best[0],len(best[3])):best=(rank,cat,mode,rows,payload)
                 if rank>=1:break
             except Exception as exc:attempts.append({'catalog':cat,'error':str(exc)[:180]})
