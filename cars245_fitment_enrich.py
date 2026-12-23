@@ -86,6 +86,10 @@ def enrich_file(path,session,max_urls):
         if family=="brake-pad" and not is_brake_pad_url(url): continue
         candidate_urls.append(url)
 
+    # The part brand's own item page, opened directly and confirmed by brand +
+    # article number in cars245_strict, is the part itself: its vehicle list is
+    # as exact as a car maker's page (TRW GDB2351 has only that one page).
+    direct_urls=set(data.get("direct_item_urls",[]) or [])
     checked=matched=0; page_rows={}; exact_urls=[]
     for url in candidate_urls[:max_urls]:
         r=session.get(url,timeout=30); r.raise_for_status(); checked+=1
@@ -94,13 +98,13 @@ def enrich_file(path,session,max_urls):
             print(f"FITMENT_SKIP {url}: searched_part_not_referenced"); continue
         matched+=1
         rows=extract_text_fitments(r.text,url); page_rows[url]=rows
-        if is_exact_oem_url(url,search_part): exact_urls.append(url)
+        if is_exact_oem_url(url,search_part) or url in direct_urls: exact_urls.append(url)
         print(f"FITMENT_URL {url}: family={family} references_search={references} exact_oem={is_exact_oem_url(url,search_part)} extracted={len(rows)}")
 
     accepted=[]; method=""
     if family=="brake-pad":
         if exact_urls:
-            method="Cars245 exact OEM application page"
+            method="Cars245 exact OEM or brand application page"
             for url in exact_urls: accepted.extend(page_rows.get(url,[]))
         else:
             method="Cars245 3-page consensus across OEM-referencing brake-pad pages"
