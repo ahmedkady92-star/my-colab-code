@@ -219,7 +219,7 @@ class NoDescriptionRow(unittest.TestCase):
 class ElectricVehicleRows(unittest.TestCase):
     def test_ev_rows_without_displacement_are_kept(self):
         html = page("TRW GDB2351 Brake Pad Set, disc brake", [
-            ("JAGUAR", "I-PACE (X590)", "AJ-EV", "Electric", "", "400hp", "294kw", "2018-now"),
+            ("JAGUAR", "I-PACE (X590)", "QG", "Electric", "None", "400hp", "294kw", "2018-now"),
         ])
         rows = enrich.extract_text_fitments(html, "https://cars245.com/en/item/trw-GDB2351-brake-pad-set-disc-brake/")
         self.assertEqual(len(rows), 1)
