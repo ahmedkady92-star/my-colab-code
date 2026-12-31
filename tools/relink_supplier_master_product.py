@@ -6,6 +6,11 @@ from pathlib import Path
 import google.auth
 from googleapiclient.discovery import build
 
+try:
+    from sheets_retry import execute as sheets_execute
+except ImportError:  # imported as tools.<module>
+    from tools.sheets_retry import execute as sheets_execute
+
 SPREADSHEET_ID = os.environ.get("ELKADY_SPREADSHEET_ID", "1A-8YoZkVIdelh2x3i7DmeFCERLeR1XREyEpK3Wrk6B0")
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
 
@@ -20,9 +25,9 @@ def svc():
 
 
 def read_table(s, tab, end_col):
-    vals = s.spreadsheets().values().get(
+    vals = sheets_execute(s.spreadsheets().values().get(
         spreadsheetId=SPREADSHEET_ID, range=f"'{tab}'!A1:{end_col}5000"
-    ).execute().get("values", [])
+    )).get("values", [])
     if not vals:
         raise RuntimeError(f"Empty sheet: {tab}")
     headers = vals[0]
@@ -45,25 +50,25 @@ def update_cell(s, tab, row_no, headers, field, value):
     if field not in headers:
         return False
     col = col_letter(headers.index(field) + 1)
-    s.spreadsheets().values().update(
+    sheets_execute(s.spreadsheets().values().update(
         spreadsheetId=SPREADSHEET_ID,
         range=f"'{tab}'!{col}{row_no}",
         valueInputOption="RAW",
         body={"values": [[value]]},
-    ).execute()
+    ))
     return True
 
 
 def append_row(s, tab, headers, data):
     last = col_letter(len(headers))
     row = [data.get(h, "") for h in headers]
-    s.spreadsheets().values().append(
+    sheets_execute(s.spreadsheets().values().append(
         spreadsheetId=SPREADSHEET_ID,
         range=f"'{tab}'!A:{last}",
         valueInputOption="RAW",
         insertDataOption="INSERT_ROWS",
         body={"values": [row]},
-    ).execute()
+    ), idempotent=False)
 
 
 def main():

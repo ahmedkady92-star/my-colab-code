@@ -9,6 +9,10 @@ if str(ROOT) not in sys.path:
 import google.auth
 from googleapiclient.discovery import build
 from cars245_brands import BRANDS
+try:
+    from sheets_retry import execute as sheets_execute
+except ImportError:  # imported as tools.<module>
+    from tools.sheets_retry import execute as sheets_execute
 
 SPREADSHEET_ID = os.environ.get("ELKADY_SPREADSHEET_ID", "1A-8YoZkVIdelh2x3i7DmeFCERLeR1XREyEpK3Wrk6B0")
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
@@ -35,13 +39,13 @@ def service():
 
 
 def table(s, tab, start_row=1, end_row=None, end_col="Z"):
-    meta = s.spreadsheets().get(spreadsheetId=SPREADSHEET_ID, fields="sheets.properties").execute()
+    meta = sheets_execute(s.spreadsheets().get(spreadsheetId=SPREADSHEET_ID, fields="sheets.properties"))
     props = next(x["properties"] for x in meta["sheets"] if x["properties"]["title"] == tab)
     max_row = props["gridProperties"]["rowCount"]
     end_row = min(end_row or max_row, max_row)
-    vals = s.spreadsheets().values().get(
+    vals = sheets_execute(s.spreadsheets().values().get(
         spreadsheetId=SPREADSHEET_ID, range=f"'{tab}'!A{start_row}:{end_col}{end_row}"
-    ).execute().get("values", [])
+    )).get("values", [])
     return vals, max_row
 
 
@@ -59,10 +63,10 @@ def update_fields(s, tab, row_no, headers, changes):
             letters = chr(65 + rem) + letters
         data.append({"range": f"'{tab}'!{letters}{row_no}", "values": [[value]]})
     if data:
-        s.spreadsheets().values().batchUpdate(
+        sheets_execute(s.spreadsheets().values().batchUpdate(
             spreadsheetId=SPREADSHEET_ID,
             body={"valueInputOption":"RAW","data":data},
-        ).execute()
+        ))
 
 
 def brand_priority(text):
